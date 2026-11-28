@@ -12,6 +12,10 @@
 
 </div>
 
+<p align="center">
+  <img src="docs/images/hero-preview.png" alt="Agy Bookmarks Preview" width="100%" />
+</p>
+
 ---
 
 ## Why Agy Bookmarks?
@@ -24,7 +28,7 @@ During long debugging sessions or deep architectural discussions, critical concl
 
 1. **One-Click Inline Bookmarking**: Star or unstar any user prompt or AI response right next to the message without breaking your flow.
 2. **Custom Titles, Notes & 5 Color Tags**: Edit titles, attach personal notes, and filter bookmarks with **Amber / Blue / Green / Purple / Rose** color tags.
-3. **3-Tier Anchor Jump-Back + Soft Pulse Highlight**: Combines message identifiers, turn context, and text fingerprints for resilient targeting — instant scroll in the current session, automatic session switching and scroll across sessions, plus a soft pulse highlight on arrival.
+3. **Exact Step/Turn Targeting + Anti-Drift Scroll Lock**: Captures real Antigravity `stepIndex` and `turnIndex` anchors, automatically triggers history slice loading when jumping far back, and engages a **2.8s anti-drift scroll lock** to counter Antigravity's history-load viewport jumps (yielding immediately on any user wheel/key input), finishing with a soft pulse highlight.
 4. **Floating Drawer + Official Aux Pane Live Sync**: Toggle the floating bookmark drawer anywhere on the main canvas (`Alt+B` / `Cmd+Shift+B`), synced in real time with the official right-side **Bookmarks** Aux Pane.
 5. **One-Click Quote to Input & Export to Markdown / JSON**: Insert saved conclusions directly into the composer or export backups as Markdown / JSON — keeping important knowledge reachable even after `/compact` or across fresh sessions.
 6. **Zero Dependencies & Complete Isolation**: Pure Node.js ESM and Vanilla JS with zero external packages, zero reliance on minified exports, zero modifications to the Antigravity app bundle, and 100% isolated coexistence with `agy-powertools`.
