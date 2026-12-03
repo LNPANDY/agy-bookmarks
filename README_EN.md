@@ -26,7 +26,10 @@ During long debugging sessions or deep architectural discussions, critical concl
 
 ## Key Features
 
-1. **One-Click Inline Bookmarking**: Star or unstar any user prompt or AI response right next to the message without breaking your flow.
+1. **Multi-Surface One-Click Bookmarking (Messages / Side-Pane Docs / Artifacts / Text Selections)**:
+   - Star any user prompt or AI response right inline;
+   - Bookmark **open side-pane Artifacts/docs**, inline **Artifact cards** (`artifact-card`), and overview **Artifact rows** (`artifact-row`) with automatic URI-based deduplication — clicking the bookmark reopens the document right in the side pane and restores scroll position;
+   - **Selection Bookmarking**: Highlight any snippet in a chat message or side-pane document to pop a lightweight "Bookmark selection" pill, then jump back and highlight that exact block anytime.
 2. **Custom Titles, Notes & 5 Color Tags**: Edit titles, attach personal notes, and filter bookmarks with **Amber / Blue / Green / Purple / Rose** color tags.
 3. **Exact Step/Turn Targeting + Anti-Drift Scroll Lock**: Captures real Antigravity `stepIndex` and `turnIndex` anchors, automatically triggers history slice loading when jumping far back, and engages a **2.8s anti-drift scroll lock** to counter Antigravity's history-load viewport jumps (yielding immediately on any user wheel/key input), finishing with a soft pulse highlight.
 4. **Floating Drawer + Official Aux Pane Live Sync**: Toggle the floating bookmark drawer anywhere on the main canvas (`Alt+B` / `Cmd+Shift+B`), synced in real time with the official right-side **Bookmarks** Aux Pane.

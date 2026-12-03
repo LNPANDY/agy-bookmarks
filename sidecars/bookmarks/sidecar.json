@@ -4,7 +4,7 @@
     "main.mjs"
   ],
   "env": {
-    "AGY_BOOKMARKS_VERSION": "0.1.0"
+    "AGY_BOOKMARKS_VERSION": "0.2.0"
   },
   "restart_policy": "always",
   "display_name": "Bookmarks",
