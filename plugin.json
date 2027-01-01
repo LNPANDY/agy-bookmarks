@@ -1,7 +1,7 @@
 {
   "name": "agy-bookmarks",
   "displayName": "Agy Bookmarks",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "In-conversation message bookmarks, custom notes, color tags, cross-session search, and instant jump-to-message navigation for Antigravity 2.0.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -462,5 +462,173 @@ test('需求 2 + 产物卡片 + 划词收藏：三处挂载（零 button 嵌套�
     assert.equal(selBar.style.display, 'inline-flex');
   } finally {
     api.dispose();
+  }
+});
+
+test('sidePanelV2 多 Tab（Artifact Viewer / File Viewer）挂载、ari.sourceUri 提取与旧按钮清理', async () => {
+  const { doc, api, hostSaved } = createV020Harness();
+  try {
+    const auxSplit = doc.body.appendChild(doc.createElement('div'));
+    auxSplit.setAttribute('data-testid', 'aux-pane-split');
+    auxSplit.appendChild(doc.createElement('div')); // left main
+    auxSplit.appendChild(doc.createElement('div')); // sash
+    const rightPane = auxSplit.appendChild(doc.createElement('div'));
+
+    // 模拟顶部 Tab 条里残留了旧版本的幽灵按钮
+    const strip = rightPane.appendChild(doc.createElement('div'));
+    strip.setAttribute('data-side-panel-strip', 'true');
+    strip.setAttribute('data-active-tab-id', 'artifact__file:///Users/alice/.gemini/antigravity/brain/conv-v020/v9_plan.md');
+    const ghostBtn = strip.appendChild(doc.createElement('button'));
+    ghostBtn.setAttribute('data-agy-bm-artifact-btn', '1');
+    ghostBtn.setAttribute('data-agy-bm-source', 'side-pane');
+
+    // Tab 1：新版 Artifact Viewer（使用 ari.sourceUri，无 p.uri）
+    const artUri = 'file:///Users/alice/.gemini/antigravity/brain/conv-v020/v9_plan.md';
+    const artTabWrap = rightPane.appendChild(doc.createElement('div'));
+    const artHeader = artTabWrap.appendChild(doc.createElement('div'));
+    artHeader.setAttribute('aria-label', 'Artifact Viewer header');
+    artHeader.__reactFiber$test = {
+      memoizedProps: {
+        tab: {
+          id: 'artifact__' + artUri,
+          content: { type: 'artifactView', artifactView: { artifact: { sourceUri: artUri } } },
+        },
+      },
+      return: null,
+    };
+    const artTitleSlot = artHeader.appendChild(doc.createElement('div'));
+    artTitleSlot.textContent = 'V9 Plan';
+    const artActions = artHeader.appendChild(doc.createElement('div'));
+    const artOverflow = artActions.appendChild(doc.createElement('button'));
+    artOverflow.setAttribute('data-testid', 'more-actions-overflow');
+    const artBody = artTabWrap.appendChild(doc.createElement('div'));
+    const artView = artBody.appendChild(doc.createElement('div'));
+    artView.setAttribute('data-testid', 'artifact-view');
+    artView.__reactFiber$test = {
+      memoizedProps: { ari: { sourceUri: artUri, displayName: 'V9 Plan' } },
+      return: null,
+    };
+    const artContent = artView.appendChild(doc.createElement('div'));
+    artContent.setAttribute('data-testid', 'commentable-content');
+    artContent.textContent = '架构演进蓝图正文内容';
+
+    // Tab 2：新版 File Viewer（无 artifact-refresh，使用 fileView.fileUri）
+    const fileUri = 'file:///Users/alice/projects/demo/README.md';
+    const fileTabWrap = rightPane.appendChild(doc.createElement('div'));
+    const fileHeader = fileTabWrap.appendChild(doc.createElement('div'));
+    fileHeader.setAttribute('aria-label', 'File Viewer header');
+    fileHeader.__reactFiber$test = {
+      memoizedProps: {
+        tab: {
+          id: 'file__' + fileUri,
+          content: { type: 'fileView', fileView: { fileUri } },
+        },
+      },
+      return: null,
+    };
+    const fileTitleSlot = fileHeader.appendChild(doc.createElement('div'));
+    fileTitleSlot.textContent = 'README.md';
+    const fileActions = fileHeader.appendChild(doc.createElement('div'));
+    const fileSidebarToggle = fileActions.appendChild(doc.createElement('button'));
+    fileSidebarToggle.setAttribute('data-testid', 'sidebar-toggle');
+    const fileBody = fileTabWrap.appendChild(doc.createElement('div'));
+    fileBody.textContent = '# Demo Project Readme';
+
+    // Tab 3：空槽 File Viewer（无 fileUri，不应挂载）
+    const emptyFileWrap = rightPane.appendChild(doc.createElement('div'));
+    const emptyFileHeader = emptyFileWrap.appendChild(doc.createElement('div'));
+    emptyFileHeader.setAttribute('aria-label', 'File Viewer header');
+    emptyFileHeader.__reactFiber$test = {
+      memoizedProps: { tab: { id: 'file__', content: { type: 'fileView', fileView: { fileUri: '' } } } },
+      return: null,
+    };
+    emptyFileHeader.appendChild(doc.createElement('div')).textContent = 'Open File';
+    const emptyFileActions = emptyFileHeader.appendChild(doc.createElement('div'));
+    emptyFileActions.appendChild(doc.createElement('button')).setAttribute('data-testid', 'sidebar-toggle');
+
+    api._helpers.syncMessageButtons();
+
+    // 幽灵按钮必须被清理
+    assert.equal(Boolean(strip.querySelector('[data-agy-bm-artifact-btn="1"]')), false, '应清理残留在 tab strip 上的旧按钮');
+
+    // Artifact Viewer 与 File Viewer 均已挂载按钮
+    const artStar = artActions.querySelector('[data-agy-bm-artifact-btn="1"][data-agy-bm-source="side-pane"]');
+    const fileStar = fileActions.querySelector('[data-agy-bm-artifact-btn="1"][data-agy-bm-source="side-pane"]');
+    assert.equal(Boolean(artStar), true, 'Artifact Viewer header 应挂载收藏按钮');
+    assert.equal(Boolean(fileStar), true, 'File Viewer header 应挂载收藏按钮');
+    assert.equal(Boolean(emptyFileActions.querySelector('[data-agy-bm-artifact-btn="1"]')), false, '空槽 File Viewer 不应挂载收藏按钮');
+
+    // 点击两处收藏按钮，均应保存真实非空 uri
+    artStar.dispatchEvent({ type: 'click' });
+    fileStar.dispatchEvent({ type: 'click' });
+    await new Promise(r => setTimeout(r, 20));
+
+    assert.equal(hostSaved.length, 2);
+    assert.equal(hostSaved[0].uri, artUri);
+    assert.equal(hostSaved[1].uri, fileUri);
+    assert.equal(hostSaved[0].title, 'V9 Plan');
+    assert.equal(hostSaved[1].title, 'README');
+  } finally {
+    api.dispose();
+  }
+});
+
+test('store.repairMissingArtifactUris：为历史空 URI 文档书签自动回填 file:// URI 且幂等', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'agy-bm-repair-'));
+  const brainDir = join(dir, 'brain');
+  try {
+    const convA = 'conv-repair-aaa';
+    const convB = 'conv-repair-bbb';
+    mkdirSync(join(brainDir, convA), { recursive: true });
+    mkdirSync(join(brainDir, convB), { recursive: true });
+    writeFileSync(
+      join(brainDir, convA, 'remote_streaming_test_checklist.md'),
+      '# Demo 远程联调实测完成表单\n\n> **用法**：每次你跑完某一项告诉我。\n',
+      'utf8'
+    );
+    writeFileSync(
+      join(brainDir, convB, 'architecture_roadmap_plan.md'),
+      '# 其他开头内容\n\n正文。\n',
+      'utf8'
+    );
+
+    const store = createBookmarkStore(join(dir, 'data'));
+    // 写入两条历史空 uri 文档书签（一条用户改了中文标题，一条标题与文件名匹配）
+    const b1 = store.upsert({
+      conversationId: convA,
+      role: 'artifact',
+      kind: 'artifact',
+      uri: '',
+      title: '远程联调测试清单',
+      excerpt: 'Demo 远程联调实测完成表单\n用法：每次你跑完某一项告诉我。',
+      fingerprint: 'Demo 远程联调实测完成表单 用法：每次你跑完某一项告诉我。',
+    });
+    const b2 = store.upsert({
+      conversationId: convB,
+      role: 'artifact',
+      kind: 'artifact',
+      uri: '',
+      title: 'Architecture Roadmap Plan',
+      excerpt: '不匹配正文但标题同文件名',
+      fingerprint: '不匹配正文但标题同文件名',
+    });
+    assert.equal(b1.uri, '');
+    assert.equal(b2.uri, '');
+
+    const r1 = store.repairMissingArtifactUris({ brainDir });
+    assert.equal(r1.repaired, 2);
+
+    const after = store.list();
+    const fixed1 = after.find(b => b.id === b1.id);
+    const fixed2 = after.find(b => b.id === b2.id);
+    assert.ok(fixed1.uri.startsWith('file://') && fixed1.uri.endsWith('remote_streaming_test_checklist.md'));
+    assert.ok(fixed2.uri.startsWith('file://') && fixed2.uri.endsWith('architecture_roadmap_plan.md'));
+    assert.ok(fixed1.anchorKey.includes('|artifact|uri:'));
+
+    // 二次运行必须幂等（repaired === 0）
+    const r2 = store.repairMissingArtifactUris({ brainDir });
+    assert.equal(r2.repaired, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

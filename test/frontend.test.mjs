@@ -958,6 +958,22 @@ test('startWebUi 鉴权、同源写保护、CSP、host.broadcast 同步、错误
     });
     assert.equal(badOriginRes.status, 403);
 
+    // 不同端口的 plugin:// Origin 仍返回 403，同端口 plugin:// Sidecar Origin 放行
+    const wrongPortPluginRes = await fetch(`${base}/api/bookmarks`, {
+      method: 'POST',
+      headers: { ...authHeaders, Origin: `plugin://agy-bookmarks--bookmarks-${ui.port + 1}` },
+      body: JSON.stringify({ title: 'blocked' }),
+    });
+    assert.equal(wrongPortPluginRes.status, 403);
+
+    const samePortPluginRes = await fetch(`${base}/api/settings`, {
+      method: 'POST',
+      headers: { ...authHeaders, Origin: `plugin://agy-bookmarks--bookmarks-${ui.port}` },
+      body: JSON.stringify({ language: 'zh-CN' }),
+    });
+    assert.equal(samePortPluginRes.status, 200);
+    broadcasts.length = 0;
+
     // 同源 loopback Origin 放行
     const stateRes = await fetch(`${base}/api/state`, { headers: { 'X-Sidecar-Token': SECRET_TOKEN } });
     assert.equal(stateRes.status, 200);

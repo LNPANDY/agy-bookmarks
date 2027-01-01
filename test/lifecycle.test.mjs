@@ -422,4 +422,58 @@ describe('lib/lifecycle', () => {
       false
     );
   });
+
+  it('Windows 文件锁（EPERM/EBUSY）瞬时重试成功，持续占用时给出明确退出指引且保留原安装', () => {
+    const home = createTempDir('agy-bm-lock-');
+    const sourceV1 = createMockSource({ version: '0.2.0' });
+    const sourceV2 = createMockSource({ version: '0.2.1' });
+    const paths = installationPaths({ home });
+
+    installPlugin({ source: sourceV1, home });
+
+    // 场景 1：前 2 次 EBUSY 瞬时锁后第 3 次成功
+    let transientCalls = 0;
+    const retryRes = installPlugin({
+      source: sourceV2,
+      home,
+      _ops: {
+        sleepSync() {},
+        renameSync(from, to) {
+          if (from === paths.installed && transientCalls < 2) {
+            transientCalls += 1;
+            const err = new Error('EBUSY: resource busy or locked');
+            err.code = 'EBUSY';
+            throw err;
+          }
+          return fs.renameSync(from, to);
+        },
+      },
+    });
+    assert.equal(transientCalls, 2);
+    assert.equal(retryRes.version, '0.2.1');
+
+    // 场景 2：持续 EPERM 占用，报错包含退出 Antigravity 指引且不损坏原安装、无 staging 残留
+    assert.throws(
+      () =>
+        installPlugin({
+          source: sourceV1,
+          home,
+          _ops: {
+            sleepSync() {},
+            renameSync(from) {
+              if (from === paths.installed) {
+                const err = new Error('EPERM: operation not permitted');
+                err.code = 'EPERM';
+                throw err;
+              }
+              return fs.renameSync(from, paths.installed);
+            },
+          },
+        }),
+      /完全退出 Antigravity/
+    );
+    const stillJson = JSON.parse(fs.readFileSync(join(paths.installed, 'plugin.json'), 'utf8'));
+    assert.equal(stillJson.version, '0.2.1');
+    assert.deepEqual(fs.readdirSync(paths.pluginsDir), ['agy-bookmarks']);
+  });
 });

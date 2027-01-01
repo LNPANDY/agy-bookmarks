@@ -26,6 +26,12 @@ export async function startBookmarksSidecar({
   onStatus = msg => console.error(`[agy-bookmarks] ${msg}`)
 } = {}) {
   const store = createBookmarkStore(dataDir);
+  try {
+    const repairResult = store.repairMissingArtifactUris();
+    if (repairResult && repairResult.repaired > 0) {
+      onStatus(`Repaired ${repairResult.repaired} legacy document bookmark URI(s).`);
+    }
+  } catch {}
   const host = startCdpHost({
     store,
     version,
