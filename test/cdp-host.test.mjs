@@ -190,8 +190,15 @@ test('isLoopbackHttpsPage and isHubTarget filter valid Antigravity targets stric
   );
   assert.equal(
     isLoopbackHttpsPage({ type: 'page', url: 'http://127.0.0.1:44321/c/abc', title: 'Antigravity' }),
-    false
+    true
   );
+  assert.equal(
+    isHubTarget({ type: 'page', url: 'http://127.0.0.1:44321/c/abc', title: 'Antigravity' }),
+    true
+  );
+  for (const url of ['http://example.com:44321/c/abc', 'http://127.0.0.1/c/abc', 'http://user:pass@127.0.0.1:44321/c/abc', 'file:///c/abc']) {
+    assert.equal(isHubTarget({ type: 'page', url, title: 'Antigravity' }), false);
+  }
   assert.equal(
     isLoopbackHttpsPage({ type: 'page', url: 'https://example.com/c/abc', title: 'Antigravity' }),
     false
